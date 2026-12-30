@@ -91,7 +91,7 @@ lines.forEach(([i,q])=>{const p=item(i);if(p.stock!==null)p.stock-=q});cart={};c
 if(a=='paid'){S.sales.find(x=>x.id==i).pay='Cash';save()}
 if(a=='edit'){edit=+i;clear=true}
 if(a=='prod'){const n=v('pn'),c=v('pc');if(!n||!c||!num('pp'))alertBox='Enter name, category and selling price.';
-else{const o={n,c,price:num('pp'),cost:0,stock:v('ps')===''?null:+v('ps')};edit?Object.assign(item(edit),o):S.items.push({id:uid,...o});if(!S.cats.includes(c))S.cats.push(c);edit=null;clear=true;alertBox='Product saved.';save()}}
+else{const o={n,c,price:num('pp'),cost:edit?item(edit).cost:0,stock:v('ps')===''?null:+v('ps')};edit?Object.assign(item(edit),o):S.items.push({id:uid,...o});if(!S.cats.includes(c))S.cats.push(c);edit=null;clear=true;alertBox='Product saved.';save()}}
 if(a=='buy'){const p=item(v('bi')),q=num('bq'),r=num('br');if(!p||!q||!r)alertBox='Enter quantity and price.';
 else{S.buys.push({id:uid,d:day(),p:p.id,q,amt:q*r,sup:v('bs'),pay:v('bp')});const old=Math.max(0,p.stock||0);p.cost=(old*p.cost+q*r)/(old+q);p.stock=(p.stock||0)+q;clear=true;alertBox='Purchase saved and stock added.';save()}}
 if(a=='exp'){if(!v('en')||!num('ea'))alertBox='Enter the expense name and amount.';else{S.exps.push({id:uid,d:day(),n:v('en'),amt:num('ea')});clear=true;save()}}
@@ -231,6 +231,42 @@ const prof=views.Profile;
 views.Profile=()=>prof()+`<h2>Language</h2><div class="r">${[['en','English'],['bn','বাংলা'],['hi','हिन्दी']].map(([k,t])=>`<button data-a="lang" data-i="${k}" class="${(S.lang||'en')==k?'on':''}" style="flex:1">${t}</button>`).join('')}</div>`;
 const d0=draw;draw=()=>{d0();tr()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a=lang]');if(!b)return;S.lang=b.dataset.i;save();draw()});
+if(!S.v2){let k=Date.now();for(const[c,a]of[['Egg Items',[['Egg Toast',30],['Egg Omelette',20],['Boiled Egg',10],['Egg Bhujia',25]]],['Muri & Packets',[['Masala Muri',10],['Peanuts Packet',5],['Chola Packet',5]]]]){if(!S.cats.includes(c))S.cats.push(c);for(const[n,price]of a)S.items.push({id:k++,c,n,price,cost:0,stock:null})}S.v2=1;save()}
+`বড় প্যাকেট কেনা|Buy wholesale packs|বড় প্যাকেট কেনা|थोक पैकेट खरीद
+কয়টি বড় প্যাকেট|Number of big packs|কয়টি বড় প্যাকেট|कितने बड़े पैकेट
+একটি বড় প্যাকেটের দাম ₹|Price of one big pack ₹|একটি বড় প্যাকেটের দাম ₹|एक बड़े पैकेट का दाम ₹
+ভিতরে কয়টি ছোট প্যাকেট|Pieces inside one pack|ভিতরে কয়টি ছোট প্যাকেট|एक पैकेट में कितने पीस
+একটি ছোটটির বিক্রির দাম ₹|Selling price per piece ₹|একটি ছোটটির বিক্রির দাম ₹|प्रति पीस बिक्री मूल्य ₹
+Supplier|Supplier|সরবরাহকারী|सप्लायर
+কেনা সেভ করুন|Save purchase|কেনা সেভ করুন|खरीद सेव करें
+এক প্লেট / একটির খরচ|Cost of one plate / item|এক প্লেট / একটির খরচ|एक प्लेट / पीस की लागत
+যেমন: চাল 0.15x60, ডাল 8, তেল 5|e.g. Rice 0.15x60, Dal 8, Oil 5|যেমন: চাল 0.15x60, ডাল 8, তেল 5|जैसे: चावल 0.15x60, दाल 8, तेल 5
+খরচ সেভ করুন|Save cost|খরচ সেভ করুন|लागत सेव करें
+Today Profit|Today's profit|আজকের লাভ|आज का मुनाफ़ा
+Today Purchase|Today's purchase|আজকের কেনা|आज की खरीद
+Profit|Profit|লাভ|मुनाफ़ा
+Purchases|Purchases|কেনাকাটা|खरीद
+পণ্য অনুযায়ী বিক্রি|Product-wise sales|পণ্য অনুযায়ী বিক্রি|उत्पाद अनुसार बिक्री
+পণ্য|Product|পণ্য|उत्पाद
+বিক্রি|Sold|বিক্রি|बिका
+টাকা|Amount|টাকা|रकम
+বাকি|Left|বাকি|बाकी`.split('\n').forEach(r=>{const[k,en,b,hi]=r.split('|');D[k]={en,bn:b,hi}});
+const snap=()=>S.sales.forEach(s=>s.lines.forEach(l=>{const x=item(l[0]);if(l.length<4&&x)l.push(x.price,x.cost)}));
+const stock3=views.Stock;
+views.Stock=()=>{const a=S.items.filter(x=>x.c==sc);if(!sc||!a.length)return stock3();const o=a.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join(''),f=(id,l,t='number')=>`<input id="${id}" type="${t}" placeholder="${l}">`;
+return stock3()+`<h2>বড় প্যাকেট কেনা</h2><select id="bi">${o}</select>${f('bq','কয়টি বড় প্যাকেট')+f('br','একটি বড় প্যাকেটের দাম ₹')+f('bx','ভিতরে কয়টি ছোট প্যাকেট')+f('bv','একটি ছোটটির বিক্রির দাম ₹')+f('bs','Supplier','text')}<input id="bd" type="date" value="${day()}"><button class="p w" data-a="bulk">কেনা সেভ করুন</button>
+<h2>এক প্লেট / একটির খরচ</h2><select id="mi">${o}</select>${f('ml','যেমন: চাল 0.15x60, ডাল 8, তেল 5','text')}<button class="p w" data-a="ing">খরচ সেভ করুন</button>${a.map(x=>`<div class="c ${x.cost&&sc=='Meals'&&x.price-x.cost<15?'low':''}">${esc(x.n)}<small>${x.cost?`₹${x.price} − ₹${+x.cost.toFixed(2)} = ₹${+(x.price-x.cost).toFixed(2)}${sc=='Meals'&&x.price-x.cost<15?' ⚠ Target ₹15–20':''}`:'–'}</small>${x.ing?`<small>${esc(x.ing)}</small>`:''}</div>`).join('')}`};
+const home3=views.Home;
+views.Home=()=>{const t=stats(1);return home3().replace('<h2>Quick Actions</h2>',`<br><div class="g">${box('Today Profit',rs(t.net))+box('Today Purchase',rs(t.buy))}</div><h2>Quick Actions</h2>`)};
+const rep3=views.Reports;
+views.Reports=()=>{const t=stats(range),m={};t.s.forEach(s=>s.lines.forEach(([i,q,pr=0,co=0])=>{const r=m[i]||(m[i]=[0,0,0,co]);r[0]+=q;r[1]+=q*pr;r[2]+=q*(pr-co)}));
+return rep3()+`<h2>Profit</h2><div class="g">${box('Profit',rs(t.net))+box('Purchases',rs(t.buy))}</div><h2>পণ্য অনুযায়ী বিক্রি</h2><div class="c"><table><tr><th>পণ্য</th><th>বিক্রি</th><th>টাকা</th><th>Profit</th></tr>${Object.entries(m).map(([i,r])=>`<tr><td>${esc(item(i)?.n||'–')}</td><td>${r[0]}</td><td>${rs(r[1])}</td><td>${r[3]?rs(r[2]):'–'}</td></tr>`).join('')}</table></div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+if(a=='bulk'){const x=item(v('bi')),n=num('bq'),r=num('br'),k=num('bx');if(!x||!n||!r||!k){alertBox='Enter quantity and price.';return draw()}
+const q=n*k,c=r/k,old=Math.max(0,x.stock||0);x.cost=(old*(x.cost||c)+n*r)/(old+q);x.stock=(x.stock||0)+q;if(num('bv'))x.price=num('bv');
+S.buys.push({id:Date.now(),d:v('bd')||day(),p:x.id,q,amt:n*r,sup:v('bs')});alertBox=`${esc(x.n)}: +${q}, ₹${+c.toFixed(2)} → ₹${x.price}`;save();draw()}
+else if(a=='ing'){const x=item(v('mi')),t=v('ml');const c=t.split(',').reduce((s,l)=>{const m=l.match(/([\d.]+)(?:\s*[x×*]\s*([\d.]+))?\s*$/);return s+(m?m[1]*(m[2]||1):0)},0);if(!x||!c)return;x.ing=t;x.cost=c;save();draw()}
+else{snap();save()}});
 const look=()=>document.body.classList.toggle('light',!!S.light);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
 if(a=='tab'){cat=null;co=false}else if(a=='back'){if(co)co=false;else cat=null}else if(a=='co')co=true;
