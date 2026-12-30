@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>All In One Shop</title>
+<meta name="claude:search" content="A shop management app for a small tea and paan shop. Record sales, purchases, stock and expenses, and see due amounts and profit. Navy and gold mobile design.">
+<style>
+:root{--bg:#081233;--card:#132a6b;--ink:#fff;--mut:#b9c6f0;--gold:#ffcc24;color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:14px 14px 130px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:20px 0 8px}
+.c{background:var(--card);border-radius:16px;padding:12px;margin-bottom:8px}
+.hero{border:2px solid var(--gold);font-size:34px;font-weight:800}small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g .c{margin:0;font-size:21px;font-weight:700}
+.r{display:flex;align-items:center;gap:8px}.r>span{flex:1;min-width:0}
+button,input,select{font:inherit;border-radius:12px;border:1px solid #3d5cc0;padding:10px;background:#0d1d4f;color:var(--ink);min-width:0}
+input,select{width:100%;margin-bottom:8px}
+button{cursor:pointer}.p{background:var(--gold);color:#081233;border:0;font-weight:700}.w{width:100%}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.tabs button{white-space:nowrap}.on{background:var(--gold);color:#081233}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#050c24;border-top:1px solid var(--gold);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;border:0;background:none;font-size:12px;padding:8px 0}nav .on{color:var(--gold)}
+body{background:linear-gradient(160deg,#061a5c,#030a26) fixed;min-height:100vh}
+body.light{--bg:#eef2ff;--card:#fff;--ink:#0a1540;--mut:#4a5680;background:var(--bg)}
+body.light main input,body.light main select,body.light main button:not(.p,.on,.t){background:#fff;color:#0a1540}
+.top{text-align:center;font-size:28px;font-weight:800;border-bottom:3px solid var(--gold);border-radius:0 0 50% 50%/0 0 14px 14px;padding-bottom:10px;margin-bottom:12px}
+.g button.t{border:0;color:#fff;min-height:96px;font-weight:700;font-size:20px;border-radius:18px}.t i{display:block;font-style:normal;font-size:38px}.t small{color:#fff}
+.a{background:#16a34a}.b{background:#1668e8}.o{background:#ea6a0c}.u{background:#7c2fd0}
+.bar{position:sticky;bottom:72px;padding:14px}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:8px;border-bottom:1px solid #3d5cc055}td:first-child,th:first-child{text-align:left}.low{background:#dc1f2e;color:#fff}
+.ch{display:flex;gap:6px;align-items:flex-end;height:130px}.ch div{flex:1;text-align:center;font-size:11px}.ch b{display:block;background:var(--gold);border-radius:6px 6px 0 0}
+option{background:#fff;color:#000}
+body.light{color-scheme:light}
+nav button,body.light nav button{color:#fff}
+nav button.on,body.light nav button.on{background:none;color:#ffcc24}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim(),num=id=>Math.max(0,+v(id)||0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
+const day=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const seed={Tea:[['Only Tea',10],['Tea + Biscuits',15]],Cigarette:[['Marlboro',280],['Gold Flake',260],['Wills',250],['Classic',230],['Capstan',220]],Bidi:[['Bidi bundle',20]],Biscuits:[['Biscuit packet',10],['Loose biscuit',2]],Paan:[['1 Paan',5],['2 Paan',10],['3 Paan Combo',15]],Meals:[['Rice Meal 60',60],['Rice Meal 80',80],['Rice Meal 90',90],['Rice Meal 100',100]]};
+let S={items:[],cats:Object.keys(seed),sales:[],buys:[],exps:[]},id=1;
+for(const c in seed)for(const [n,price] of seed[c])S.items.push({id:id++,c,n,price,cost:0,stock:null});
+let ok=true;try{const x=localStorage.getItem('aio');if(x)S=JSON.parse(x)}catch(e){ok=false}
+let tab='Home',cat=null,co=false,cart={},range=1,edit=null,arm='';
+const save=()=>{try{if(!ok)throw 0;localStorage.setItem('aio',JSON.stringify(S))}catch(e){alertBox='Data could not be saved on this device.'}};
+let alertBox='';
+const item=i=>S.items.find(p=>p.id==i);
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+function stats(days){const from=day(new Date(Date.now()-(days-1)*864e5)),f=a=>a.filter(x=>x.d>=from);
+const s=f(S.sales),e=sum(f(S.exps),x=>x.amt),sales=sum(s,x=>x.total),cogs=sum(s,x=>x.cogs);
+return{s,sales,cogs,e,gross:sales-cogs,net:sales-cogs-e,buy:sum(f(S.buys),x=>x.amt)}}
+const box=(l,x)=>`<div class="c"><small>${l}</small>${x}</div>`;
+const low=()=>S.items.filter(p=>p.stock!==null&&p.stock<=5);
+const del=(k,i)=>`<button data-a="del" data-k="${k}" data-i="${i}">${arm==k+i?'Sure?':'Delete'}</button>`;
+const opts=()=>S.items.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');
+const views={
+Home(){const t=stats(1),due=sum(S.sales.filter(x=>x.pay=='Due'),x=>x.total);
+return `<h1>All In One</h1><div class="c hero"><small>Today's sales</small>${rs(t.sales)}</div><div class="g">${box('Net profit',rs(t.net))+box('Expenses',rs(t.e))+box('Purchases',rs(t.buy))+box('Total due',rs(due))}</div>
+<h2>Low stock</h2>${low().map(p=>`<div class="c">${esc(p.n)}: ${p.stock} left</div>`).join('')||'<small>No low stock items.</small>'}
+<h2>Recent sales</h2>${S.sales.slice(-8).reverse().map(x=>`<div class="c r"><span>${esc(x.text)}<small>${x.d}, ${x.pay} ${esc(x.who||'')}</small></span><b>${rs(x.total)}</b>${x.pay=='Due'?`<button data-a="paid" data-i="${x.id}">Paid</button>`:''}${del('sales',x.id)}</div>`).join('')||'<small>Add your first sale from Sales.</small>'}`},
+Sales(){const ids=Object.keys(cart),t=sum(ids,i=>item(i).price*cart[i]);
+return `<h1>New sale</h1><div class="tabs">${S.cats.map((c,i)=>`<button data-a="cat" data-i="${i}" class="${c==cat?'on':''}">${esc(c)}</button>`).join('')}</div>
+${S.items.filter(p=>p.c==cat).map(p=>`<div class="c r"><span>${esc(p.n)}<small>${rs(p.price)}</small></span><button data-a="q" data-i="${p.id}" data-d="-1">−</button><b>${cart[p.id]||0}</b><button class="p" data-a="q" data-i="${p.id}" data-d="1">+</button></div>`).join('')||'<small>Add products from Stock.</small>'}
+<h2>Checkout</h2><div class="c">${ids.map(i=>`<div class="r"><span>${esc(item(i).n)} × ${cart[i]}</span>${rs(item(i).price*cart[i])}</div>`).join('')}<b>Cart total ${rs(t)}</b></div>
+<small>Or enter a direct amount (leave the cart empty)</small><input id="amt" type="number" inputmode="decimal" placeholder="Direct sale amount">
+<input id="disc" type="number" inputmode="decimal" placeholder="Discount ₹"><select id="pay"><option>Cash</option><option>UPI</option><option>Due</option></select><input id="who" placeholder="Customer name (for due)"><button class="p w" data-a="sell">Confirm sale</button>`},
+Stock(){const p=edit&&item(edit);
+return `<h1>Stock</h1>${S.items.map(p=>`<div class="c r"><span>${esc(p.n)}<small>${esc(p.c)}, sells ${rs(p.price)}, stock ${p.stock??'not set'}</small></span><button data-a="edit" data-i="${p.id}">Edit</button></div>`).join('')}
+<h2 id="f">${p?'Edit product':'Add product'}</h2><input id="pn" placeholder="Name" value="${p?esc(p.n):''}"><input id="pc" list="cl" placeholder="Category (type a new one to create it)" value="${esc(p?p.c:'')}"><datalist id="cl">${S.cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+<input id="pp" type="number" placeholder="বিক্রির দাম ₹" value="${p?p.price:''}"><input id="ps" type="number" placeholder="স্টকে কতটা আছে" value="${p?p.stock??'':''}"><button class="p w" data-a="prod">Save product</button>${p?del('items',p.id):''}
+`},
+Reports(){const t=stats(range);
+return `<h1>Reports</h1><div class="tabs">${[[1,'Today'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button data-a="range" data-i="${d}" class="${range==d?'on':''}">${l}</button>`).join('')}</div>
+<div class="g">${[['Sales',t.sales],['Expenses',t.e],...['Cash','UPI','Due'].map(k=>[k,sum(t.s.filter(x=>x.pay==k),x=>x.total)])].map(([l,n])=>box(l,rs(n))).join('')}</div>
+<h2>Add expense</h2><input id="en" placeholder="Milk, gas, rent…"><input id="ea" type="number" placeholder="Amount"><button class="p w" data-a="exp">Save expense</button>
+<h2>Expenses</h2>${S.exps.slice(-10).reverse().map(x=>`<div class="c r"><span>${esc(x.n)}<small>${x.d}</small></span>${rs(x.amt)}${del('exps',x.id)}</div>`).join('')}`}};
+function draw(){$('m').innerHTML=(alertBox?`<div class="c" role="alert">${alertBox}</div>`:'')+views[tab]();alertBox='';
+$('n').innerHTML=[['Home','🏠'],['Sales','🛒'],['Stock','📦'],['Reports','📊'],['Profile','👤']].map(([t,i])=>`<button data-a="tab" data-i="${t}" class="${t==tab?'on':''}">${i}<br>${t}</button>`).join('')}
+document.onclick=ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const{a,i,d,k}=b.dataset;const uid=Date.now();
+const keep={};document.querySelectorAll('main input,main select').forEach(e=>keep[e.id]=e.value);let clear=false;
+if(a!='del')arm='';
+if(a=='tab'){tab=i;edit=null;clear=true}
+if(a=='cat')cat=S.cats[i];
+if(a=='range')range=+i;
+if(a=='q'){const n=(cart[i]||0)+ +d;n>0?cart[i]=n:delete cart[i]}
+if(a=='sell'){const ids=Object.keys(cart),gross=ids.length?sum(ids,i=>item(i).price*cart[i]):num('amt'),total=gross-num('disc');
+if(gross<=0||total<0)alertBox='Add products or an amount. Discount cannot exceed the total.';
+else if(v('pay')=='Due'&&!v('who'))alertBox='Enter the customer name for a due sale.';
+else{const lines=ids.map(i=>[+i,cart[i]]);S.sales.push({id:uid,d:day(),total,pay:v('pay'),who:v('who'),lines,cogs:sum(lines,([i,q])=>item(i).cost*q),text:ids.length?lines.map(([i,q])=>item(i).n+' × '+q).join(', '):'Direct sale'});
+lines.forEach(([i,q])=>{const p=item(i);if(p.stock!==null)p.stock-=q});cart={};clear=true;alertBox='Sale saved.';save()}}
+if(a=='paid'){S.sales.find(x=>x.id==i).pay='Cash';save()}
+if(a=='edit'){edit=+i;clear=true}
+if(a=='prod'){const n=v('pn'),c=v('pc');if(!n||!c||!num('pp'))alertBox='Enter name, category and selling price.';
+else{const o={n,c,price:num('pp'),cost:0,stock:v('ps')===''?null:+v('ps')};edit?Object.assign(item(edit),o):S.items.push({id:uid,...o});if(!S.cats.includes(c))S.cats.push(c);edit=null;clear=true;alertBox='Product saved.';save()}}
+if(a=='buy'){const p=item(v('bi')),q=num('bq'),r=num('br');if(!p||!q||!r)alertBox='Enter quantity and price.';
+else{S.buys.push({id:uid,d:day(),p:p.id,q,amt:q*r,sup:v('bs'),pay:v('bp')});const old=Math.max(0,p.stock||0);p.cost=(old*p.cost+q*r)/(old+q);p.stock=(p.stock||0)+q;clear=true;alertBox='Purchase saved and stock added.';save()}}
+if(a=='exp'){if(!v('en')||!num('ea'))alertBox='Enter the expense name and amount.';else{S.exps.push({id:uid,d:day(),n:v('en'),amt:num('ea')});clear=true;save()}}
+if(a=='del'){if(arm!=k+i)arm=k+i;else{const x=S[k].find(x=>x.id==i);if(k=='sales')x.lines.forEach(([j,q])=>{const p=item(j);if(p&&p.stock!==null)p.stock+=q});if(k=='items'){delete cart[i];edit=null;clear=true}S[k]=S[k].filter(y=>y!==x);arm='';save()}}
+draw();if(!clear)for(const e in keep)if($(e))$(e).value=keep[e];if(a=='edit')$('f').scrollIntoView()};
+const bn={Tea:['চা','☕','b'],Cigarette:['ধূমপান','🚬','b'],Biscuits:['বিস্কুট','🍪','o'],Paan:['পান','🍃','u'],Meals:['ভাতের মিল','🍚','a']};
+const head=t=>`<div class="top">${t}</div>`,tile=(a,c,icon,l,s,x='')=>`<button class="t ${c}" data-a="${a}" ${x}><i>${icon}</i>${l}<small>${s}</small></button>`;
+views.Home=()=>{const t=stats(1),due=sum(S.sales.filter(x=>x.pay=='Due'),x=>x.total);
+return head('🏪 All In One<small>Shop Management</small>')+`<h2>Hello, ${esc(S.owner||'দোকানদার')} 👋</h2><div class="g">${[['a','Today Sales',t.sales],['u','Total Due',due]].map(([c,l,n])=>`<button class="t ${c}">${rs(n)}<small>${l}</small></button>`).join('')}</div>
+<h2>Quick Actions</h2><div class="g">${[['Sales','b','🛒','New Sale'],['Stock','a','📦','Add Stock'],['Reports','o','📊','View Reports'],['Profile','u','⚙️','Settings']].map(([to,c,i,l])=>tile('tab',c,i,l,'',`data-i="${to}"`)).join('')}</div>
+<h2>Recent Sales</h2>${S.sales.slice(-8).reverse().map(x=>`<div class="c r"><span>${esc(x.text)}<small>${x.d}, ${x.pay} ${esc(x.who||'')}</small></span><b>${rs(x.total)}</b>${x.pay=='Due'?`<button data-a="paid" data-i="${x.id}">Paid</button>`:''}${del('sales',x.id)}</div>`).join('')||'<small>এখনো কোনো বিক্রি নেই।</small>'}`};
+const oldSales=views.Sales;
+views.Sales=()=>{const ids=Object.keys(cart),total=sum(ids,i=>item(i).price*cart[i]),bar=`<button class="p w bar" data-a="co">🛒 Cart (${sum(ids,i=>cart[i])}) &nbsp; ${rs(total)}</button>`;
+if(co){const o=oldSales();return head('বিক্রয় (Sales)')+'<button data-a="back">← ফিরে যান</button>'+o.slice(o.indexOf('<h2>Checkout'))}
+if(!cat)return head('All Categories')+`<div class="g">${S.cats.map((c,i)=>c=='Bidi'?'':tile('cat',(bn[c]||[0,0,'o'])[2],(bn[c]||[0,'🧺'])[1],esc((bn[c]||[c])[0]),esc(c=='Cigarette'?'Smoke':c),`data-i="${i}"`)).join('')}</div><br>`+bar;
+const smoke=cat=='Cigarette'||cat=='Bidi';
+return head(esc(smoke?'ধূমপান (Smoke)':(bn[cat]?bn[cat][0]+' ('+cat+')':cat)))+'<button data-a="back">← Categories</button><br><br>'+(smoke?`<div class="g">${['Cigarette','Bidi'].map(c=>`<button data-a="cat" data-i="${S.cats.indexOf(c)}" class="${cat==c?'on':''}">${c}</button>`).join('')}</div><br>`:'')+S.items.filter(p=>p.c==cat).map(p=>`<div class="c r"><span><b>${esc(p.n)}</b><small>${rs(p.price)}</small></span><button data-a="q" data-i="${p.id}" data-d="-1">−</button><b>${cart[p.id]||0}</b><button class="p" data-a="q" data-i="${p.id}" data-d="1">+</button></div>`).join('')+bar};
+const oldStock=views.Stock;
+views.Stock=()=>head('স্টক (Stock)')+`<div class="c"><table><tr><th>পণ্য</th><th>বিক্রি</th><th>বাকি</th></tr>${S.items.map(p=>`<tr class="${low().includes(p)?'low':''}"><td>${esc(p.n)}</td><td>${sum(S.sales,s=>sum(s.lines.filter(l=>l[0]==p.id),l=>l[1]))}</td><td>${p.stock??'–'}</td></tr>`).join('')}</table></div>`+oldStock().replace('<h1>Stock</h1>','');
+const oldRep=views.Reports;
+views.Reports=()=>{const d=[6,5,4,3,2,1,0].map(n=>{const k=day(new Date(Date.now()-n*864e5));return[k.slice(8),sum(S.sales.filter(x=>x.d==k),x=>x.total)]}),m=Math.max(1,...d.map(x=>x[1]));
+return head('রিপোর্ট (Reports)')+`<div class="c"><small>শেষ ৭ দিনের বিক্রি</small><div class="ch">${d.map(([l,n])=>`<div>${n||''}<b style="height:${n/m*90}px"></b>${l}</div>`).join('')}</div></div>`+oldRep().replace('<h1>Reports</h1>','')};
+views.Profile=()=>head('আমার প্রোফাইল')+`<input id="own" placeholder="আপনার নাম" value="${esc(S.owner||'')}"><input id="shop" placeholder="দোকানের নাম ও ঠিকানা" value="${esc(S.shop||'')}"><button class="p w" data-a="me">Save</button><h2>Settings</h2><button class="w" data-a="theme">🌙 Dark / Light Mode</button>`;
+const look=()=>document.body.classList.toggle('light',!!S.light);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+if(a=='tab'){cat=null;co=false}else if(a=='back'){if(co)co=false;else cat=null}else if(a=='co')co=true;
+else if(a=='me'){S.owner=v('own');S.shop=v('shop');save()}else if(a=='theme'){S.light=!S.light;save();look()}else return;
+draw();scrollTo(0,0)});
+look();
+draw();
+</script></body></html>
