@@ -115,6 +115,122 @@ const oldRep=views.Reports;
 views.Reports=()=>{const d=[6,5,4,3,2,1,0].map(n=>{const k=day(new Date(Date.now()-n*864e5));return[k.slice(8),sum(S.sales.filter(x=>x.d==k),x=>x.total)]}),m=Math.max(1,...d.map(x=>x[1]));
 return head('রিপোর্ট (Reports)')+`<div class="c"><small>শেষ ৭ দিনের বিক্রি</small><div class="ch">${d.map(([l,n])=>`<div>${n||''}<b style="height:${n/m*90}px"></b>${l}</div>`).join('')}</div></div>`+oldRep().replace('<h1>Reports</h1>','')};
 views.Profile=()=>head('আমার প্রোফাইল')+`<input id="own" placeholder="আপনার নাম" value="${esc(S.owner||'')}"><input id="shop" placeholder="দোকানের নাম ও ঠিকানা" value="${esc(S.shop||'')}"><button class="p w" data-a="me">Save</button><h2>Settings</h2><button class="w" data-a="theme">🌙 Dark / Light Mode</button>`;
+let sc=null;
+views.Stock=()=>{const label=c=>esc(bn[c]?bn[c][0]+' ('+c+')':c);
+if(!sc)return head('স্টক (Stock)')+`<div class="g">${S.cats.map((c,i)=>tile('scat',(bn[c]||[0,0,'o'])[2],(bn[c]||[0,c=='Bidi'?'🌿':'🧺'])[1],label(c),S.items.filter(p=>p.c==c).length+' টি পণ্য',`data-i="${i}"`)).join('')}</div><h2>নতুন সেকশন</h2><input id="ncat" placeholder="সেকশনের নাম"><button class="p w" data-a="newc">+ সেকশন যোগ করুন</button>`;
+const p=edit&&item(edit);
+return head(label(sc))+'<button data-a="sback">← সব সেকশন</button><br><br>'+S.items.filter(x=>x.c==sc).map(x=>`<div class="c r ${low().includes(x)?'low':''}"><span><b>${esc(x.n)}</b><small>${rs(x.price)}, স্টক ${x.stock??'–'}</small></span><button data-a="edit" data-i="${x.id}">Edit</button></div>`).join('')+`<h2 id="f">${p?'পণ্য বদলান':'নতুন পণ্য যোগ করুন'}</h2><input id="pn" placeholder="পণ্যের নাম" value="${p?esc(p.n):''}"><input id="pc" type="hidden" value="${esc(sc)}"><input id="pp" type="number" placeholder="বিক্রির দাম ₹" value="${p?p.price:''}"><input id="ps" type="number" placeholder="স্টকে কতটা আছে" value="${p?p.stock??'':''}"><button class="p w" data-a="prod">Save product</button> ${p?del('items',p.id):''}`};
+const sales2=views.Sales;
+views.Sales=()=>sales2().replace(/<select id="pay">.*?<\/select>/,`<input id="pay" type="hidden" value="Cash"><div class="r">${[['Cash','Cash'],['UPI','UPI'],['Due','ধার']].map(([k,l])=>`<button data-a="pm" data-i="${k}" style="flex:1">${l}</button>`).join('')}</div><br>`);
+const home2=views.Home;
+views.Home=()=>home2()+`<h2>ধার খাতা</h2>${S.sales.filter(x=>x.pay=='Due').map(x=>`<div class="c r"><span><b>${esc(x.who)}</b><small>${x.d}, ${rs(x.total)}</small></span><button data-a="paid" data-i="${x.id}">Cash পেলাম</button><button data-a="paidu" data-i="${x.id}">UPI পেলাম</button></div>`).join('')||'<small>কোনো ধার বাকি নেই।</small>'}`;
+const mark=()=>document.querySelectorAll('[data-a=pm]').forEach(b=>b.classList.toggle('on',b.dataset.i==$('pay').value));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,i}=b.dataset;
+if(a=='pm')$('pay').value=i;
+else{if(a=='tab'){sc=null}else if(a=='scat'){sc=S.cats[i];edit=null}else if(a=='sback'){sc=null;edit=null}
+else if(a=='newc'){const n=v('ncat');if(!n)return;if(!S.cats.includes(n)){S.cats.push(n);save()}sc=n}
+else if(a=='paidu'){S.sales.find(x=>x.id==i).pay='UPI';save()}
+else if(!['co','back'].includes(a)){mark();return}
+draw()}mark()});
+const L=`Home|Home|হোম|होम
+Sales|Sales|বিক্রি|बिक्री
+Stock|Stock|স্টক|स्टॉक
+Reports|Reports|রিপোর্ট|रिपोर्ट
+Profile|Profile|প্রোফাইল|प्रोफ़ाइल
+Shop Management|Shop Management|দোকান পরিচালনা|दुकान प्रबंधन
+Today Sales|Today's sales|আজকের বিক্রি|आज की बिक्री
+Total Due|Total due|মোট বাকি|कुल उधार
+Quick Actions|Quick actions|দ্রুত কাজ|त्वरित कार्य
+New Sale|New sale|নতুন বিক্রি|नई बिक्री
+Add Stock|Add stock|স্টক যোগ|स्टॉक जोड़ें
+View Reports|View reports|রিপোর্ট দেখুন|रिपोर्ट देखें
+Settings|Settings|সেটিংস|सेटिंग्स
+Recent Sales|Recent sales|সাম্প্রতিক বিক্রি|हाल की बिक्री
+এখনো কোনো বিক্রি নেই।|No sales yet.|এখনো কোনো বিক্রি নেই।|अभी कोई बिक्री नहीं।
+ধার খাতা|Due book|ধার খাতা|उधार खाता
+কোনো ধার বাকি নেই।|No dues pending.|কোনো ধার বাকি নেই।|कोई उधार बाकी नहीं।
+Cash পেলাম|Got cash|নগদ পেলাম|नकद मिला
+UPI পেলাম|Got UPI|UPI পেলাম|UPI मिला
+Paid|Paid|পরিশোধ|भुगतान हुआ
+Delete|Delete|মুছুন|हटाएँ
+Sure?|Sure?|নিশ্চিত?|पक्का?
+Edit|Edit|বদলান|बदलें
+Cash|Cash|নগদ|नकद
+Due|Due|ধার|उधार
+ধার|Due|ধার|उधार
+Direct sale|Direct sale|সরাসরি বিক্রি|सीधी बिक्री
+All Categories|All categories|সব ক্যাটাগরি|सभी श्रेणियाँ
+← Categories|← Categories|← ক্যাটাগরি|← श्रेणियाँ
+← ফিরে যান|← Back|← ফিরে যান|← वापस
+← সব সেকশন|← All sections|← সব সেকশন|← सभी सेक्शन
+বিক্রয় (Sales)|Sales|বিক্রয়|बिक्री
+ধূমপান (Smoke)|Smoke|ধূমপান|धूम्रपान
+স্টক (Stock)|Stock|স্টক|स्टॉक
+রিপোর্ট (Reports)|Reports|রিপোর্ট|रिपोर्ट
+আমার প্রোফাইল|My profile|আমার প্রোফাইল|मेरी प्रोफ़ाइल
+চা|Tea|চা|चाय
+ধূমপান|Smoke|ধূমপান|धूम्रपान
+বিস্কুট|Biscuits|বিস্কুট|बिस्कुट
+পান|Paan|পান|पान
+ভাতের মিল|Meals|ভাতের মিল|भोजन
+চা (Tea)|Tea|চা|चाय
+ধূমপান (Cigarette)|Cigarette|সিগারেট|सिगरेट
+বিস্কুট (Biscuits)|Biscuits|বিস্কুট|बिस्कुट
+পান (Paan)|Paan|পান|पान
+ভাতের মিল (Meals)|Meals|ভাতের মিল|भोजन
+Cigarette|Cigarette|সিগারেট|सिगरेट
+Bidi|Bidi|বিড়ি|बीड़ी
+Checkout|Checkout|বিল|बिल
+Or enter a direct amount (leave the cart empty)|Or enter a direct amount (leave the cart empty)|অথবা সরাসরি টাকা লিখুন (কার্ট খালি রাখুন)|या सीधी रकम लिखें (कार्ट खाली रखें)
+Direct sale amount|Direct sale amount|সরাসরি বিক্রির টাকা|सीधी बिक्री की रकम
+Discount ₹|Discount ₹|ছাড় ₹|छूट ₹
+Customer name (for due)|Customer name (for due)|ক্রেতার নাম (ধার হলে)|ग्राहक का नाम (उधार के लिए)
+Confirm sale|Confirm sale|বিক্রি নিশ্চিত করুন|बिक्री पक्की करें
+নতুন সেকশন|New section|নতুন সেকশন|नया सेक्शन
+সেকশনের নাম|Section name|সেকশনের নাম|सेक्शन का नाम
++ সেকশন যোগ করুন|+ Add section|+ সেকশন যোগ করুন|+ सेक्शन जोड़ें
+পণ্য বদলান|Edit product|পণ্য বদলান|उत्पाद बदलें
+নতুন পণ্য যোগ করুন|Add new product|নতুন পণ্য যোগ করুন|नया उत्पाद जोड़ें
+পণ্যের নাম|Product name|পণ্যের নাম|उत्पाद का नाम
+বিক্রির দাম ₹|Selling price ₹|বিক্রির দাম ₹|बिक्री मूल्य ₹
+স্টকে কতটা আছে|Quantity in stock|স্টকে কতটা আছে|स्टॉक में कितना है
+Save product|Save product|পণ্য সেভ করুন|उत्पाद सेव करें
+শেষ ৭ দিনের বিক্রি|Sales, last 7 days|শেষ ৭ দিনের বিক্রি|पिछले 7 दिन की बिक्री
+Today|Today|আজ|आज
+7 days|7 days|৭ দিন|7 दिन
+30 days|30 days|৩০ দিন|30 दिन
+Expenses|Expenses|খরচ|खर्च
+Add expense|Add expense|খরচ যোগ করুন|खर्च जोड़ें
+Milk, gas, rent…|Milk, gas, rent…|দুধ, গ্যাস, ভাড়া…|दूध, गैस, किराया…
+Amount|Amount|টাকা|रकम
+Save expense|Save expense|খরচ সেভ করুন|खर्च सेव करें
+আপনার নাম|Your name|আপনার নাম|आपका नाम
+দোকানের নাম ও ঠিকানা|Shop name and address|দোকানের নাম ও ঠিকানা|दुकान का नाम और पता
+Save|Save|সেভ করুন|सेव करें
+🌙 Dark / Light Mode|🌙 Dark / Light mode|🌙 ডার্ক / লাইট মোড|🌙 डार्क / लाइट मोड
+Language|Language|ভাষা|भाषा
+Sale saved.|Sale saved.|বিক্রি সেভ হয়েছে।|बिक्री सेव हुई।
+Product saved.|Product saved.|পণ্য সেভ হয়েছে।|उत्पाद सेव हुआ।
+Enter name, category and selling price.|Enter name and selling price.|নাম আর বিক্রির দাম লিখুন।|नाम और बिक्री मूल्य लिखें।
+Enter the customer name for a due sale.|Enter the customer name for a due sale.|ধারের জন্য ক্রেতার নাম লিখুন।|उधार के लिए ग्राहक का नाम लिखें।
+Add products or an amount. Discount cannot exceed the total.|Add products or an amount. Discount cannot exceed the total.|পণ্য বা টাকা দিন। ছাড় মোটের বেশি হতে পারবে না।|उत्पाद या रकम डालें। छूट कुल से ज़्यादा नहीं हो सकती।
+Enter the expense name and amount.|Enter the expense name and amount.|খরচের নাম আর টাকা লিখুন।|खर्च का नाम और रकम लिखें।
+Data could not be saved on this device.|Data could not be saved on this device.|এই ডিভাইসে ডেটা সেভ করা যায়নি।|इस डिवाइस पर डेटा सेव नहीं हो सका।`;
+const D={};L.split('\n').forEach(r=>{const[k,en,bnx,hi]=r.split('|');D[k]={en,bn:bnx,hi}});
+const tr=()=>{const l=S.lang||'en',g=k=>D[k]?D[k][l]:k,w=document.createTreeWalker(document.body,4,{acceptNode:n=>n.parentNode.tagName=='SCRIPT'?2:1});let n;
+while(n=w.nextNode()){const s=n.data.trim();if(!s)continue;let o=D[s]?D[s][l]:s
+.replace(/^Hello, (.*) 👋$/,(m,x)=>({en:'Hello',bn:'নমস্কার',hi:'नमस्ते'})[l]+', '+(x=='দোকানদার'?{en:'Shopkeeper',bn:'দোকানদার',hi:'दुकानदार'}[l]:x)+' 👋')
+.replace(/^(\d+) টি পণ্য$/,(m,x)=>x+{en:' products',bn:' টি পণ্য',hi:' उत्पाद'}[l])
+.replace(/স্টক (?=[\d–-])/,g('Stock')+' ').replace(/^Cart total/,{en:'Cart total',bn:'কার্টের মোট',hi:'कार्ट का कुल'}[l])
+.replace(/🛒 Cart/,'🛒 '+{en:'Cart',bn:'কার্ট',hi:'कार्ट'}[l]).replace(/^(\d{4}-\d\d-\d\d, )(Cash|UPI|Due)/,(m,d,p)=>d+g(p));
+if(o!=s)n.data=n.data.replace(s,()=>o)}
+document.querySelectorAll('[placeholder]').forEach(e=>e.placeholder=g(e.placeholder));
+document.querySelectorAll('.t small').forEach(e=>{if(e.previousSibling&&e.previousSibling.textContent==e.textContent)e.textContent=''});
+document.documentElement.lang=l};
+const prof=views.Profile;
+views.Profile=()=>prof()+`<h2>Language</h2><div class="r">${[['en','English'],['bn','বাংলা'],['hi','हिन्दी']].map(([k,t])=>`<button data-a="lang" data-i="${k}" class="${(S.lang||'en')==k?'on':''}" style="flex:1">${t}</button>`).join('')}</div>`;
+const d0=draw;draw=()=>{d0();tr()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a=lang]');if(!b)return;S.lang=b.dataset.i;save();draw()});
 const look=()=>document.body.classList.toggle('light',!!S.light);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
 if(a=='tab'){cat=null;co=false}else if(a=='back'){if(co)co=false;else cat=null}else if(a=='co')co=true;
